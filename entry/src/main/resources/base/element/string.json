@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "易码鸿蒙原生版"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "易码笔记入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "易码鸿蒙"
+    },
+    {
+      "name": "perm_internet_reason",
+      "value": "用于 WebDAV 云端笔记同步"
+    }
+  ]
+}

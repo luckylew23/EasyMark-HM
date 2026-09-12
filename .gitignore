@@ -1,0 +1,20 @@
+# 构建产物
+/build
+/entry/build
+/entry/oh_modules
+oh_modules
+/.hvigor
+.hvigor/
+local.properties
+
+# IDE
+.idea
+*.iml
+.DS_Store
+
+# 签名与密钥（含隐私，不入库）
+*.p12
+*.cer
+*.p7b
+*.pem
+signingConfigs/

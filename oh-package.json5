@@ -1,0 +1,13 @@
+{
+  "modelVersion": "6.0.2",
+  "name": "harmonyeasymark",
+  "version": "1.0.0",
+  "description": "易码鸿蒙原生版（自用）——完整功能笔记 + WebDAV 同步，脱离卓易通",
+  "main": "",
+  "author": "luckylew23",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.19"
+  }
+}
