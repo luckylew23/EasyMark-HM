@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>易码鸿蒙 · 预览</title>
+<style>
+  body { font-family: -apple-system, 'PingFang SC', 'HarmonyOS Sans', sans-serif;
+         padding: 16px; color: #1A1B1C; line-height: 1.65; background: #F4F3EE;
+         word-wrap: break-word; }
+  img { max-width: 100%; border-radius: 8px; display: block; margin: 8px 0; }
+  pre { background: #FFFFFF; padding: 12px; border-radius: 10px; overflow-x: auto;
+        border: 1px solid rgba(0,0,0,0.06); }
+  code { background: rgba(0,0,0,0.06); padding: 2px 5px; border-radius: 4px; font-size: 13px;
+         font-family: Menlo, Consolas, monospace; }
+  pre code { background: none; padding: 0; }
+  blockquote { border-left: 3px solid #9BBBF4; margin: 8px 0; padding: 4px 12px; color: #555; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  th, td { border: 1px solid #DDE0E3; padding: 5px 10px; font-size: 13px; }
+  th { background: rgba(0,0,0,0.03); }
+  a { color: #4A7BD6; }
+  h1, h2, h3, h4 { margin: 14px 0 6px; line-height: 1.3; }
+  hr { border: none; border-top: 1px solid #E4E3DD; margin: 12px 0; }
+  .gap { height: 8px; }
+  .empty { color: #9AA0A6; text-align: center; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div id="content"><p class="empty">暂无内容</p></div>
+<script>
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function inline(md) {
+  var s = md;
+  // 图片（先于链接）
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+    return '<img src="' + src + '" alt="' + escapeHtml(alt) + '">';
+  });
+  // 行内代码
+  s = s.replace(/`([^`]+)`/g, function (m, c) { return '<code>' + escapeHtml(c) + '</code>'; });
+  // 加粗
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  // 斜体
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  s = s.replace(/(^|_)_([^_\n]+)_(?!_)/g, '$1<em>$2</em>');
+  // 链接
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) {
+    return '<a href="' + u + '">' + t + '</a>';
+  });
+  // 删除线
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  return s;
+}
+
+function markdownToHtml(src) {
+  var lines = src.split('\n');
+  var html = '';
+  var inCode = false, codeBuf = [], listType = '', inQuote = false;
+  function closeList() {
+    if (listType) { html += '</' + listType + '>'; listType = ''; }
+  }
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (/^```/.test(line)) {
+      closeList();
+      if (inCode) {
+        html += '<pre><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>';
+        codeBuf = []; inCode = false;
+      } else { inCode = true; }
+      continue;
+    }
+    if (inCode) { codeBuf.push(line); continue; }
+    if (line.trim() === '') { closeList(); html += '<div class="gap"></div>'; continue; }
+    var h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      closeList();
+      html += '<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>';
+      continue;
+    }
+    var q = line.match(/^>\s?(.*)$/);
+    if (q) { closeList(); html += '<blockquote>' + inline(q[1]) + '</blockquote>'; continue; }
+    var hr = line.match(/^\s*([-*_])\s*\1\s*\1\s*$/);
+    if (hr) { closeList(); html += '<hr>'; continue; }
+    var ul = line.match(/^[-*+]\s+(.*)$/);
+    if (ul) {
+      if (listType !== 'ul') { closeList(); html += '<ul>'; listType = 'ul'; }
+      html += '<li>' + inline(ul[1]) + '</li>';
+      continue;
+    }
+    var ol = line.match(/^\d+[.)]\s+(.*)$/);
+    if (ol) {
+      if (listType !== 'ol') { closeList(); html += '<ol>'; listType = 'ol'; }
+      html += '<li>' + inline(ol[1]) + '</li>';
+      continue;
+    }
+    closeList();
+    html += '<p>' + inline(line) + '</p>';
+  }
+  closeList();
+  if (inCode) { html += '<pre><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>'; }
+  return html;
+}
+
+window.renderMarkdown = function (md) {
+  var el = document.getElementById('content');
+  if (!el) { return; }
+  var text = (md === undefined || md === null) ? '' : String(md);
+  el.innerHTML = text.trim().length === 0
+    ? '<p class="empty">暂无内容</p>'
+    : markdownToHtml(text);
+};
+</script>
+</body>
+</html>
