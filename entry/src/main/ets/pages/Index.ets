@@ -1,10 +1,11 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { Note } from '../model/Note';
 import { NoteStore } from '../model/NoteStore';
 
 /**
  * 笔记列表页（易码鸿蒙主界面）。
- * 阶段 0：内存数据 + 新建（默认日期标题）/ 编辑 / 设置入口。
+ * 阶段 1：RDB 持久化，数据来自本地库。
  */
 @Entry
 @Component
@@ -12,13 +13,28 @@ struct Index {
   @State notes: Note[] = [];
 
   aboutToAppear(): void {
-    this.notes = NoteStore.getInstance().getAll();
+    const ctx = getContext(this) as common.UIAbilityContext;
+    NoteStore.getInstance().init(ctx).then(() => {
+      return NoteStore.getInstance().getAll();
+    }).then((list: Note[]) => {
+      this.notes = list;
+    }).catch(() => {
+    });
+  }
+
+  private refresh(): void {
+    NoteStore.getInstance().getAll().then((list: Note[]) => {
+      this.notes = list;
+    }).catch(() => {
+    });
   }
 
   private newNote(): void {
-    const n = NoteStore.getInstance().createDateTitled();
-    this.notes = NoteStore.getInstance().getAll();
-    router.pushUrl({ url: 'pages/Editor', params: { id: n.id } });
+    NoteStore.getInstance().createDateTitled().then((n: Note) => {
+      this.refresh();
+      router.pushUrl({ url: 'pages/Editor', params: { id: n.id } });
+    }).catch(() => {
+    });
   }
 
   private openNote(id: string): void {

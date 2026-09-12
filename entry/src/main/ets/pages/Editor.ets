@@ -1,9 +1,11 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { Note } from '../model/Note';
 import { NoteStore } from '../model/NoteStore';
 
 /**
  * 编辑器页。
- * 新建时标题默认 = 当天日期（如 2026-09-12），可修改后保存。
+ * 新建时标题默认 = 当天日期（如 2026-09-13），可修改后保存。
  */
 @Entry
 @Component
@@ -16,18 +18,28 @@ struct Editor {
     const params = router.getParams() as Record<string, string>;
     if (params && params['id']) {
       this.noteId = params['id'];
-      const n = NoteStore.getInstance().getById(this.noteId);
-      if (n) {
-        this.title = n.title;
-        this.content = n.content;
-      }
+      const ctx = getContext(this) as common.UIAbilityContext;
+      NoteStore.getInstance().init(ctx).then(() => {
+        return NoteStore.getInstance().getById(this.noteId);
+      }).then((n: Note | undefined) => {
+        if (n) {
+          this.title = n.title;
+          this.content = n.content;
+        }
+      }).catch(() => {
+      });
     }
   }
 
   private saveAndBack(): void {
     const t = this.title.trim();
-    NoteStore.getInstance().save(this.noteId, t.length > 0 ? t : '未命名', this.content);
-    router.back();
+    const ctx = getContext(this) as common.UIAbilityContext;
+    NoteStore.getInstance().init(ctx).then(() => {
+      return NoteStore.getInstance().save(this.noteId, t.length > 0 ? t : '未命名', this.content);
+    }).then(() => {
+      router.back();
+    }).catch(() => {
+    });
   }
 
   build() {
