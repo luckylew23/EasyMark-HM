@@ -1,12 +1,14 @@
 /**
  * 笔记数据模型。
  *
- * 字段对齐原版易码的云端同步格式（标题 + tags + Markdown 正文，
- * 云端文件名 = 标题.md，参考原版 m14308 行为）。
- * 阶段 2 实现 WebDAV 同步时，按原版序列化细节精调。
+ * 字段对齐原版易码的云端同步格式：
+ * - 云端文件名 = 标题[@tag1@tag2].md（原版 m14308/m14309）
+ * - 内容为纯 Markdown 正文，图片引用 ![](assets/xxx)
+ * - name 字段 = 云端文件名，作为同步关联键（本地 id 与云端文件名的映射）
  */
 export class Note {
   id: string = '';
+  name: string = '';
   title: string = '';
   tags: string[] = [];
   content: string = '';
@@ -14,9 +16,10 @@ export class Note {
   updatedAt: number = 0;
   isDeleted: boolean = false;
 
-  constructor(id: string = '', title: string = '', tags: string[] = [], content: string = '',
-    createdAt: number = 0, updatedAt: number = 0) {
+  constructor(id: string = '', name: string = '', title: string = '', tags: string[] = [],
+    content: string = '', createdAt: number = 0, updatedAt: number = 0) {
     this.id = id;
+    this.name = name;
     this.title = title;
     this.tags = tags;
     this.content = content;
