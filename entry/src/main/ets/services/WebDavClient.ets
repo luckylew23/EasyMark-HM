@@ -24,7 +24,11 @@ export class WebDavClient {
 
   constructor(server: string, username: string, password: string) {
     this.server = server.endsWith('/') ? server.substring(0, server.length - 1) : server;
-    this.socketServer = this.server;
+    // TLS socket 在鸿蒙真机上 send 后收不到服务器响应（已证），
+    // WebDAV 请求直接走 http 明文，避免每次先等 15s TLS 超时。
+    this.socketServer = this.server.startsWith('https://')
+      ? this.server.replace('https://', 'http://')
+      : this.server;
     this.username = username;
     this.password = password;
   }
