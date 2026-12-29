@@ -20,6 +20,7 @@ struct Editor {
   @State content: string = '';
   @State isPreview: boolean = false;
   @State imagesDir: string = '';
+  @State copyingImage: boolean = false;
   @State pageReady: boolean = false;
 
   private webController: webview.WebviewController = new webview.WebviewController();
@@ -88,24 +89,44 @@ struct Editor {
     if (result.photoUris.length === 0) {
       return;
     }
-    const uri = result.photoUris[0];
-    const src = fs.openSync(uri, fs.OpenMode.READ_ONLY);
-    const head = new ArrayBuffer(8);
-    fs.readSync(src.fd, head);
-    const name = 'img_' + Date.now() + this.detectExt(head);
-    const dst = fs.openSync(this.imagesDir + '/' + name,
-      fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
-    const chunk = new ArrayBuffer(65536);
-    while (true) {
-      const n = fs.readSync(src.fd, chunk);
-      if (n <= 0) {
-        break;
-      }
-      fs.writeSync(dst.fd, chunk.slice(0, n));
+    this.copyingImage = true;
+    try {
+      const name: string = await this.copyImage(result.photoUris[0]);
+      this.content = this.content + '\n\n![' + name + '](images/' + name + ')\n';
+    } finally {
+      this.copyingImage = false;
     }
-    fs.closeSync(src.fd);
-    fs.closeSync(dst.fd);
-    this.content = this.content + '\n\n![' + name + '](images/' + name + ')\n';
+  }
+
+  private async copyImage(uri: string): Promise<string> {
+    const src: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
+    try {
+      // 用首块识别格式，并从首块开始写入，保留图片文件头。
+      const chunk: ArrayBuffer = new ArrayBuffer(65536);
+      let n: number = await fs.read(src.fd, chunk);
+      const name: string = 'img_' + Date.now() + this.detectExt(chunk);
+      const dst: fs.File = await fs.open(this.imagesDir + '/' + name,
+        fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      try {
+        while (n > 0) {
+          let written: number = 0;
+          while (written < n) {
+            const data: ArrayBuffer = written === 0 && n === chunk.byteLength ? chunk : chunk.slice(written, n);
+            const count: number = await fs.write(dst.fd, data);
+            if (count <= 0) {
+              throw new Error('图片写入失败');
+            }
+            written += count;
+          }
+          n = await fs.read(src.fd, chunk);
+        }
+      } finally {
+        await fs.close(dst);
+      }
+      return name;
+    } finally {
+      await fs.close(src);
+    }
   }
 
   private detectExt(head: ArrayBuffer): string {
@@ -154,6 +175,7 @@ struct Editor {
             this.saveAndBack();
           })
       }
+      .enabled(!this.copyingImage)
       .width('100%').padding({ left: 12, right: 12, top: 8 })
 
       TextInput({ text: this.title, placeholder: '标题（默认当天日期，可修改）' })
